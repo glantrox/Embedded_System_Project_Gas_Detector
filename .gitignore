@@ -10,5 +10,5 @@
 # Local credentials
 src/secrets.h
 
-# Editor AI rules
-.github/instructions/codacy.instructions.md
+# Local tooling (OpenCode memory/config)
+.opencode/
