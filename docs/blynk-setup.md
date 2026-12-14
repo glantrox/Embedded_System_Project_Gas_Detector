@@ -1,5 +1,7 @@
 # Blynk Dashboard Setup
 
+[Back to README](../README.md) · [Hardware](hardware.md) · [Wiring](wiring.md)
+
 The firmware connects to Blynk IoT (`blynk.cloud`). Only the template,
 datastreams, and widgets need to be created in the Blynk Console.
 
@@ -54,7 +56,7 @@ V0 is the raw ADC value (0–4095), not a ppm measurement. The alarm threshold i
 | Switch | V5 | Manual fan on/off |
 
 A screenshot of the finished dashboard is in the
-[README](README.md#dashboard).
+[README](../README.md#dashboard).
 
 How V5 behaves: switching it on forces the fan on. During a gas or temperature
 alarm the fan stays on and the buzzer sounds even if the switch is off — safety
