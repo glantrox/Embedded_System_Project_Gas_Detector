@@ -1,26 +1,32 @@
-# Setup Dashboard Blynk
+# Blynk Dashboard Setup
 
-Firmware sudah terhubung ke Blynk (Blynk IoT / blynk.cloud). Yang perlu disiapkan
-di sisi dashboard hanya template, datastream, dan widget.
+The firmware connects to Blynk IoT (`blynk.cloud`). Only the template,
+datastreams, and widgets need to be created in the Blynk Console.
 
-## 1. Isi credential
+## 1. Fill in the credentials
 
-Semua nilai rahasia ada di `src/secrets.h` (sudah masuk `.gitignore`):
+All secrets live in `src/secrets.h`, which is git-ignored. Start from the
+template:
 
-| Define | Diambil dari |
+```powershell
+Copy-Item src/secrets.example.h src/secrets.h
+```
+
+| Define | Where to get it |
 | --- | --- |
-| `WIFI_SSID`, `WIFI_PASS` | WiFi 2.4 GHz (ESP32 tidak bisa 5 GHz) |
+| `WIFI_SSID`, `WIFI_PASS` | Your 2.4 GHz WiFi network (the ESP32 cannot join 5 GHz) |
 | `BLYNK_TEMPLATE_ID` | Blynk Console → Template → Info |
 | `BLYNK_TEMPLATE_NAME` | Blynk Console → Template → Info |
-| `BLYNK_AUTH_TOKEN` | Blynk Console → Devices → device kamu → Auth Token |
+| `BLYNK_AUTH_TOKEN` | Blynk Console → Devices → your device → Auth Token |
 
-## 2. Buat Template
+## 2. Create the template
 
-1. Buka <https://blynk.cloud> → **Templates** → **New Template**.
-2. Nama: `Gas Safety Monitor`, Hardware: `ESP32`, Connection: `WiFi`.
-3. Buka tab **Datastreams** dan buat datastream berikut.
+1. Open <https://blynk.cloud> → **Templates** → **New Template**.
+2. Name it `Gas Safety Monitor`, set Hardware to `ESP32` and Connection to
+   `WiFi`.
+3. Open the **Datastreams** tab and add the datastreams below.
 
-## 3. Datastream
+## 3. Datastreams
 
 | Virtual Pin | Name | Data type | Min | Max | Units | Access |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -31,37 +37,46 @@ Semua nilai rahasia ada di `src/secrets.h` (sudah masuk `.gitignore`):
 | V4 | Fan | Integer | 0 | 1 | – | Read only |
 | V5 | Manual Fan | Integer | 0 | 1 | – | Read & Write |
 
-Catatan: V0 masih nilai ADC mentah (0–4095), bukan ppm. Threshold alarm ada di
-`GAS_THRESHOLD` dalam `src/main.cpp`.
+Keep the data types exactly as listed; a mismatch shows up as empty widgets.
 
-## 4. Widget dashboard
+V0 is the raw ADC value (0–4095), not a ppm measurement. The alarm threshold is
+`GAS_THRESHOLD` in `src/main.cpp`.
 
-| Widget | Datastream | Keterangan |
+## 4. Dashboard widgets
+
+| Widget | Datastream | Notes |
 | --- | --- | --- |
 | Gauge | V0 | 0–4095 |
 | Gauge | V1 | 0–100 °C |
 | Gauge | V2 | 0–100 % |
 | Labeled Value / Label | V3 | `SAFE`, `DANGER: GAS`, `DANGER: TEMP`, `DANGER: GAS + TEMP` |
-| LED | V4 | nyala = fan/relay aktif |
-| Switch | V5 | manual fan on/off |
+| LED | V4 | Lit when the fan/relay is on |
+| Switch | V5 | Manual fan on/off |
 
-Cara kerja V5: switch ON memaksa fan menyala. Saat alarm gas/suhu, fan tetap
-menyala dan buzzer berbunyi walaupun switch OFF — keselamatan selalu menang.
+How V5 behaves: switching it on forces the fan on. During a gas or temperature
+alarm the fan stays on and the buzzer sounds even if the switch is off — safety
+always wins.
 
-## 5. Hubungkan device
+## 5. Connect the device
 
 1. Template → **Devices** → **New Device** → **From Template**.
-2. Salin Auth Token ke `src/secrets.h`.
-3. Flash: `pio run -t upload` (atau tombol Upload di VS Code).
-4. Cek Serial Monitor 115200: harus muncul `WiFi connected` lalu `Blynk connected`.
-5. Buka dashboard mobile: device akan online dalam beberapa detik.
+2. Copy the Auth Token into `src/secrets.h`.
+3. Flash the board: `pio run -t upload` (or the Upload button in VS Code).
+4. Open the Serial Monitor at 115200 baud. You should see `WiFi connected`
+   followed by `Blynk connected`.
+5. Open the mobile dashboard. The device should come online within a few
+   seconds.
 
-## 6. Kalau bermasalah
+## 6. Troubleshooting
 
-- **`Blynk not connected, retrying in background`** → token/template ID salah,
-  atau WiFi belum tersambung. Alat tetap jalan offline (alarm lokal aktif).
-- **`Invalid auth token`** di Serial → token tidak cocok dengan template.
-- **Data tidak masuk** → cek tipe datastream (Integer vs Double vs String) dan
-  pastikan VPin-nya sama.
-- **Kuota pesan habis (free plan)** → firmware kirim tiap 2 detik. Naikkan
-  `timer.setInterval(2000L, sensorTask)` menjadi `10000L` kalau perlu hemat kuota.
+- **`Blynk not connected, retrying in background`** — wrong auth token or
+  template ID, or WiFi is not connected. The device still runs offline and the
+  local alarm stays active.
+- **`Invalid auth token` in Serial** — the token does not belong to the
+  template.
+- **No data on the dashboard** — check the datastream data types (Integer vs
+  Double vs String) and make sure the virtual pins match.
+- **Device shows offline** — confirm the board is on 2.4 GHz WiFi and that the
+  template ID and auth token are correct.
+- **Free-plan message quota** — the firmware publishes every 2 seconds. Raise
+  `timer.setInterval(2000L, sensorTask)` to `10000L` to reduce usage.
