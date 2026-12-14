@@ -8,6 +8,13 @@ status, and a manual fan override are available on a Blynk IoT dashboard.
 The local alarm runs on the board itself, so it keeps working even when WiFi or
 Blynk is down.
 
+## Dashboard
+
+The Blynk dashboard shows live gas, temperature, and humidity readings, the
+current safety status, the fan state, and the manual fan switch.
+
+![Blynk dashboard with gas, temperature, humidity, status, fan, and manual fan widgets](docs/blynk-dashboard.png)
+
 ## Features
 
 - Gas and temperature alarm with configurable thresholds
@@ -69,7 +76,10 @@ between the two readings.
 ```text
 .
 ├── platformio.ini
+├── README.md
 ├── BLYNK_SETUP.md          Dashboard and datastream setup
+├── docs
+│   └── blynk-dashboard.png Dashboard screenshot
 └── src
     ├── main.cpp            Firmware
     ├── secrets.example.h   Credential template
