@@ -55,6 +55,13 @@ current safety status, the fan state, and the manual fan switch.
 - If the relay turns on when it should be off, change `RELAY_ON` to `LOW` in
   `src/main.cpp`.
 
+### Prototype
+
+The current build on a breadboard: ESP32 DevKit V1, MQ gas sensor, DHT11, relay
+module, buzzer, and the 5 V fan.
+
+<img src="docs/product.jpg" alt="Breadboard prototype with ESP32, gas sensor, relay, buzzer, and fan" width="360">
+
 ## How it works
 
 Every 2 seconds the firmware:
@@ -79,7 +86,8 @@ between the two readings.
 ├── README.md
 ├── BLYNK_SETUP.md          Dashboard and datastream setup
 ├── docs
-│   └── blynk-dashboard.png Dashboard screenshot
+│   ├── blynk-dashboard.png Dashboard screenshot
+│   └── product.jpg       Breadboard prototype
 └── src
     ├── main.cpp            Firmware
     ├── secrets.example.h   Credential template
