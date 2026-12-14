@@ -1,6 +1,6 @@
 # Gas Safety Monitor — ESP32 + Blynk
 
-Firmware for an ESP32 DevKit V1 that monitors combustible gas with an analog MQ
+Firmware for an ESP32 DevKit V1 that monitors combustible gas with an analog MQ-2
 sensor and temperature/humidity with a DHT11. When gas or temperature crosses a
 threshold, it switches on a relay-driven fan and sounds a buzzer. Readings,
 status, and a manual fan override are available on a Blynk IoT dashboard.
@@ -26,41 +26,133 @@ current safety status, the fan state, and the manual fan switch.
 
 ## Hardware
 
-| Part | Notes |
-| --- | --- |
-| ESP32 DOIT DevKit V1 (30-pin) | Main controller |
-| MQ-series gas sensor | Analog output, 5 V heater supply |
-| DHT11 | Temperature and humidity |
-| 1-channel relay module | Drives the fan |
-| Buzzer | 2 kHz alarm tone |
-| 5 V power supply | Enough current for the ESP32, relay, and sensor heater |
+### Components
+
+| No | Component | Qty | Notes |
+| --- | --- | --- | --- |
+| 1 | ESP32 DOIT DevKit V1 (30-pin) | 1 | CP210x USB chip |
+| 2 | MQ-2 gas sensor module | 1 | VCC, GND, DO, AO pins |
+| 3 | DHT11 3-pin module | 1 | Blue sensor |
+| 4 | 1-channel relay module | 1 | S, +, − pins; NO, COM, NC terminals |
+| 5 | 5 V DC fan | 1 | Red and black wires |
+| 6 | Passive buzzer | 1 | Needs a `tone()` signal |
+| 7 | 10 kΩ resistor | 2 | Voltage divider for the MQ-2 AO pin |
+| 8 | Breadboard | 1 | Power rails split in the middle |
+| 9 | Jumper wires | as needed | |
+| 10 | Micro-USB data cable | 1 | Power and upload |
 
 ### Pinout
 
-| Signal | ESP32 pin | Notes |
-| --- | --- | --- |
-| Gas sensor AOUT | GPIO34 | ADC1, input-only; raw range 0–4095 |
-| DHT11 DATA | GPIO14 | 10 kΩ pull-up to 3.3 V recommended |
-| DHT11 VCC | GPIO27 | Driven HIGH in firmware to power the sensor |
-| Relay IN | GPIO25 | Active HIGH by default |
-| Buzzer | GPIO26 | Tone 2000 Hz, 100 ms pulse on alarm |
-
-### Wiring notes
-
-- Connect all grounds together. The MQ sensor heater draws more current than
-  the ESP32 3.3 V pin can supply, so power it from 5 V.
-- GPIO34 is input-only, which is fine for the analog sensor.
-- The DHT11 is powered from GPIO27 so the firmware can power-cycle it. If you
-  wire VCC to 3.3 V permanently, keep `DHT_POWER_PIN` driven HIGH.
-- If the relay turns on when it should be off, change `RELAY_ON` to `LOW` in
-  `src/main.cpp`.
+| ESP32 pin | Direction | Connects to | Notes |
+| --- | --- | --- | --- |
+| VIN | Power out | + rail | 5 V from USB |
+| GND | Ground | − rail | Common ground |
+| D34 | Analog input | Voltage divider midpoint | ADC1, input-only; still usable with WiFi |
+| D27 | Output | DHT11 + | Driven HIGH as a 3.3 V supply |
+| D14 | Data input | DHT11 OUT | |
+| D25 | Output | Relay S | HIGH = relay active |
+| D26 | Output | Buzzer + | 2000 Hz tone, 100 ms pulse |
 
 ### Prototype
 
-The current build on a breadboard: ESP32 DevKit V1, MQ gas sensor, DHT11, relay
-module, buzzer, and the 5 V fan.
+The current build on a breadboard: ESP32 DevKit V1, MQ-2 gas sensor, DHT11,
+relay module, buzzer, and the 5 V fan.
 
 <img src="docs/product.jpg" alt="Breadboard prototype with ESP32, gas sensor, relay, buzzer, and fan" width="360">
+
+## Wiring
+
+> **Warning:** always unplug the USB cable before moving wires.
+
+### 1. Power rails
+
+1. VIN to the + rail (red).
+2. GND to the − rail (blue).
+3. Bridge the top + rail to the bottom + rail.
+4. Bridge the top − rail to the bottom − rail.
+
+The rail line is split in the middle of the breadboard, so the two halves are
+not connected by default. Never connect the + rail directly to the − rail.
+
+All modules share the same ground. The MQ-2 heater, relay, and fan run from the
+5 V rail; the ESP32 3.3 V pin cannot supply them.
+
+### 2. MQ-2
+
+| MQ-2 pin | Connection |
+| --- | --- |
+| VCC | + rail |
+| GND | − rail |
+| AO | Voltage divider |
+| DO | Not used |
+
+Each module pin must sit in a different breadboard row.
+
+### 3. Analog voltage divider
+
+The MQ-2 AO output can reach 5 V, but the ESP32 ADC accepts at most 3.3 V. Two
+10 kΩ resistors halve the voltage before it reaches D34.
+
+```text
+MQ-2 AO ---- [R1 10k] ----+---- D34
+                          |
+                        [R2 10k]
+                          |
+                        − rail
+```
+
+One end of R1, the wire to D34, and one end of R2 sit on the same row. At 5 V on
+AO, D34 sees 2.5 V (about 3100 raw counts), which is safe for the ESP32.
+
+A 10 kΩ resistor is brown-black-orange-gold (4-band) or
+brown-black-black-red-brown (5-band). Resistors have no polarity.
+
+### 4. DHT11
+
+| Module pin | Connection |
+| --- | --- |
+| + / VCC | D27 |
+| OUT / DATA | D14 |
+| − / GND | − rail |
+
+Follow the labels on the module, because pin order differs between brands.
+
+### 5. Relay module
+
+| Module pin | Connection |
+| --- | --- |
+| S | D25 |
+| + | + rail |
+| − | − rail |
+
+S, +, and − must be in different rows. The module needs no extra resistor.
+
+The firmware assumes an active-HIGH relay (`RELAY_ON = HIGH`). Some modules are
+active-LOW; if the fan behaves inverted, set `RELAY_ON` to `LOW` in
+`src/main.cpp`.
+
+### 6. Fan
+
+| Point | Connection |
+| --- | --- |
+| Relay COM | + rail |
+| Relay NO | Fan red wire |
+| Relay NC | Empty |
+| Fan black wire | − rail |
+
+Power path: + rail → COM → NO (when the relay is active) → fan → − rail.
+
+NO and NC positions differ between modules. With status SAFE and Manual Fan
+OFF, the fan must be off. If it runs, move the red wire to the other terminal.
+
+### 7. Buzzer
+
+| Buzzer pin | Connection |
+| --- | --- |
+| + | D26 |
+| − | − rail |
+
+Use a passive buzzer; the firmware drives it with a 2000 Hz tone for 100 ms.
 
 ## How it works
 
@@ -74,9 +166,10 @@ Every 2 seconds the firmware:
 5. Logs one line to the Serial Monitor and publishes values to Blynk when
    connected.
 
-`GAS_THRESHOLD` is compared against the raw ADC value, not ppm. Watch the
-serial output in clean air and near a gas source, then set the threshold
-between the two readings.
+`GAS_THRESHOLD` is compared against the raw ADC value, not ppm. Because of the
+10 kΩ/10 kΩ divider, the ADC tops out at roughly 3100 counts when AO reaches
+5 V. Watch the serial output in clean air and near a gas source, then set the
+threshold between the two readings.
 
 ## Project layout
 
